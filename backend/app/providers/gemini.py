@@ -3,6 +3,8 @@ import re
 from typing import Literal, Protocol
 from uuid import UUID
 
+import ssl
+
 import httpx
 from pydantic import SecretStr
 
@@ -36,6 +38,7 @@ missing observations from causal failures. Never invent facts or confidence perc
 In review mode independently compare the draft with ALL records and the original question.
 Check causality, relevance, conflicting statuses, alternative explanations, rejected claims
 and missing evidence. Approve only a sound draft, otherwise revise with specific questions.
+For finish, include the order, relevant operational logs and corroborating payment, shipping or inventory records together in citations. Copy each UUID from evidence_id. If checks indicate missing records, perform a new lookup before trying finish again. Never repeat a rejected draft unchanged. Choose inconclusive if no further useful lookup exists.
 Do not output a new cause during review."""
 
 
@@ -49,17 +52,22 @@ class Gemini:
 
     async def decide(self, context: dict) -> Decision:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
+        schema = Decision.model_json_schema()
+        if context.get("mode") in ("investigate", "review"):
+            schema["properties"]["action"]["enum"] = (
+                ["approve", "revise"] if context["mode"] == "review"
+                else ["lookup", "finish", "inconclusive"]
+            )
         body = {
             "systemInstruction": {"parts": [{"text": self.instructions}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(context)}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "responseJsonSchema": Decision.model_json_schema(),
+                "responseJsonSchema": schema,
             },
         }
-        async with httpx.AsyncClient(timeout=30, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=30, trust_env=False, verify=ssl.create_default_context()) as client:
             response = await client.post(url, json=body, headers={"x-goog-api-key": self.key.get_secret_value()})
             response.raise_for_status()
             parts = response.json()["candidates"][0]["content"]["parts"]
             return Decision.model_validate_json("".join(p["text"] for p in parts if not p.get("thought")))
-

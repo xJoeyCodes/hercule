@@ -41,3 +41,21 @@ def test_repeating_provider_cannot_loop():
     assert len(case.tool_history) == 3
     assert all(item.error for item in case.tool_history[1:])
     assert not case.evidence
+
+
+def test_temporary_outage_counts_against_budget():
+    class Recover:
+        calls = 0
+
+        async def decide(self, context):
+            self.calls += 1
+            if self.calls == 1:
+                httpx.Response(503, request=httpx.Request("POST", "https://example.org")).raise_for_status()
+            return decision("lookup", "get_order", {"order_id": "ORD-1001"})
+
+    model = Recover()
+    limits = ExecutionBudget(max_model_calls=2, max_tool_calls=2, max_seconds=30)
+    case = asyncio.run(investigate("ORD-1001", model, limits))
+    assert model.calls == 2 and case.remaining_models == 0
+    assert len(case.evidence) == 1
+    assert any(event.kind == "provider_retry" for event in case.events)

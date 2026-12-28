@@ -124,7 +124,20 @@ async def investigate(query: str, provider: Provider | None = None,
             context["draft"] = state["decision"].model_dump(mode="json")
         if model is None:
             model = Gemini(settings.gemini_model, settings.gemini_api_key)
-        result = Decision.model_validate(await model.decide(context))
+        for attempt in range(4):
+            try:
+                result = Decision.model_validate(await model.decide(context))
+                break
+            except (httpx.HTTPStatusError, httpx.TransportError) as exc:
+                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code not in (500, 502, 503, 504):
+                    raise
+                delay = 2 ** attempt
+                if attempt == 3 or not case.remaining_models or loop.time() + delay >= deadline:
+                    raise
+                event("provider_retry", f"Provider temporarily unavailable. Retrying in {delay}s.")
+                await asyncio.sleep(delay)
+                case.remaining_models -= 1
+                context["remaining_models"] = case.remaining_models
         if settings.gemini_api_key:
             secret = settings.gemini_api_key.get_secret_value()
             if secret and secret in result.model_dump_json():
@@ -288,4 +301,3 @@ async def investigate(query: str, provider: Provider | None = None,
         report({**initial, "issues": [reason]})
     case.remaining_seconds = max(0, deadline - loop.time())
     return case
-
