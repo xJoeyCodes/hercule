@@ -1,0 +1,40 @@
+{
+  "ORD-1001": {
+    "cause": "Expired carrier credentials blocked pickup booking.",
+    "events": [
+      "LOG-1000",
+      "LOG-1001",
+      "LOG-1002"
+    ]
+  },
+  "ORD-1002": {
+    "cause": "Payment callback failed signature validation.",
+    "events": [
+      "LOG-2000",
+      "LOG-2001"
+    ]
+  },
+  "ORD-1003": {
+    "cause": "A warehouse stock adjustment failed to reach the storefront.",
+    "events": [
+      "LOG-3000",
+      "LOG-3001",
+      "LOG-3002"
+    ]
+  },
+  "ORD-1004": {
+    "cause": "Gateway rejected the refund because the currency field was missing.",
+    "events": [
+      "LOG-4000",
+      "LOG-4001",
+      "LOG-4002"
+    ]
+  },
+  "ORD-1005": {
+    "cause": null,
+    "events": [
+      "LOG-5000",
+      "LOG-5001"
+    ]
+  }
+}
