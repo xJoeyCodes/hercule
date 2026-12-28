@@ -1,5 +1,5 @@
 @import "tailwindcss";
-body{background:#f6f8fc;color:#142441;font:15px/1.55 Arial,sans-serif}
+body{background:#f6f8fc;color:#142441;font:15px/1.55 "Segoe UI",Arial,sans-serif}
 aside{position:fixed;inset:0 auto 0 0;width:225px;background:white;border-right:1px solid #e2e7ef;padding:25px 16px}
 strong,aside a,header,.row{display:flex;align-items:center;gap:12px}
 strong{font-size:26px;letter-spacing:-1px;margin:0 12px 45px}

@@ -86,3 +86,21 @@ A failed arm produces a failed outcome, null correctness scores and a nonzero ru
 
 Mock provider tests exercise the real graph and fixture tools. Their outcomes measure
 orchestration behavior only. Live results depend on model, credentials and service availability.
+
+## Browser demonstration
+
+In another PowerShell terminal from the checkout root:
+    
+    cd frontend
+    npm.cmd ci
+    npm.cmd run typecheck
+    npm.cmd run build
+    npm.cmd start
+
+Open http://localhost:3000. Select New investigation and choose an example.
+The browser uses http://127.0.0.1:8000/api by default. If needed set
+NEXT_PUBLIC_API_URL to the public backend URL including /api before building.
+Keep Gemini settings only in the backend root configuration described above.
+Use the report link to inspect citations. History restores completed and
+inconclusive reports. Without Gemini configuration, the case records a failure.
+Avoid simultaneous Next builds against the same checkout.
