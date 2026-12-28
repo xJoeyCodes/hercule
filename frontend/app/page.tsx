@@ -1,43 +1,67 @@
 "use client"
 import {useEffect,useState} from "react"
 import {api,base,Case,Job} from "./api"
+import {Navigation,links,sources} from "./navigation"
+import {ArrowRight,ArrowUpRight,Search,CalendarDays,Package,CreditCard,Boxes,Undo2,Truck,ChevronRight,Plus,FolderOpen,CheckCircle2,CircleDashed,Clock3,Menu,X} from "lucide-react"
 
-const pages=["Overview","History","Evaluations"]
-const paths=["M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z","M3 12a9 9 0 1 0 2-6L3 9 M3 4v5h5 M12 7v6l4 2","M4 3v17h17 M9 15v-4 M14 15V5 M19 15V8"]
-function Icon({i}:{i:number}){
- return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round"><path d={paths[i]}/></svg>
-}
+const scenarios=[
+ ["Delivery delay","Orders, Payments, Shipping, Logs",Package],
+ ["Payment discrepancy","Orders, Payments, Logs",CreditCard],
+ ["Inventory mismatch","Orders, Inventory, Logs",Boxes],
+ ["Failed refund","Orders, Payments, Logs",Undo2],
+ ["Missing tracking update","Orders, Shipping, Logs",Truck]
+] as const
+type Example={query:string,id:string}
+type Score={outcome:string,claim:string,tool_calls:number,seconds:number,required_retrieval:number}
+type Pair={id:string,model:string,hercule:Score,baseline:Score}
+const date=(iso:string)=>new Date(iso).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",year:"numeric"})
+
 export default function Home(){
  const [route,set]=useState("Overview")
+ const [open,toggle]=useState(false)
  useEffect(()=>{
-  const change=()=>set(location.hash.slice(1)||"Overview")
+  const change=()=>{
+   set(decodeURIComponent(location.hash.slice(1))||"Overview")
+   toggle(false)
+   window.scrollTo(0,0)
+  }
   change()
   window.addEventListener("hashchange",change)
   return ()=>window.removeEventListener("hashchange",change)
  },[])
- return <><aside><strong><svg width="31" height="31" viewBox="0 0 32 32"><path fill="#3269ef" d="M3 3h7v10h12V3h7v26h-7V19H10v10H3z"/></svg>Hercule</strong>
- {pages.map((p,i)=><a key={p} className={route===p?"active":""} href={"#"+p}><Icon i={i}/>{p}</a>)}</aside>
- <main><View key={route} route={route}/></main></>
+ const page=links.find(p=>p.label===route)?.label||"Investigations"
+ return <div className={open?"open":""}>
+ <Navigation page={page}/>
+ {open&&<button className="shade" onClick={()=>toggle(false)} aria-label="Close navigation"/>}
+ <main><header><button className="mobile" aria-label="Menu" onClick={()=>toggle(!open)}>{open?<X/>:<Menu/>}</button>
+ <a href="#Overview">Workspace</a><ChevronRight/>{page}
+ <a className="demo" href="#Data%20sources"><i/>Simulated data</a></header>
+ <article><View key={route} route={route}/></article></main></div>
 }
 
 function View({route}:{route:string}){
  const [jobs,list]=useState<Job[]>([])
- const [examples,examplesSet]=useState<{query:string,id:string}[]>([])
+ const [examples,examplesSet]=useState<Example[]>([])
  const [data,update]=useState<Case>()
  const [query,input]=useState("")
  const [error,fail]=useState("")
  const [busy,wait]=useState(true)
- const [scores,results]=useState<Record<string,string>[]>([])
+ const [sending,send]=useState(false)
+ const [scores,results]=useState<Pair[]>([])
  const [id,tab]=route.split("/")
+ const overview=route==="Overview"
+ const history=["Investigations","History","Reports"].includes(route)
+ const scenarioPage=["Scenarios","New"].includes(route)
+ const detail=!links.some(l=>l.label===route)&&!history&&!scenarioPage
  useEffect(()=>{
  let closed=false
  let stream:EventSource|undefined
  let timer:ReturnType<typeof setTimeout>
  async function load(){
  try{
- if(route==="New") examplesSet(await api<typeof examples>("/scenarios"))
- else if(route==="Evaluations") results(await api<typeof scores>("/evaluations"))
- else if(pages.includes(route)){
+ if(route==="Evaluations") results(await api<Pair[]>("/evaluations"))
+ if(overview||scenarioPage) examplesSet(await api<Example[]>("/scenarios"))
+ if(overview||history){
  let all:Job[]=[]
  for(;;){
  const batch=await api<Job[]>("/investigations?limit=100&offset="+all.length)
@@ -45,7 +69,7 @@ function View({route}:{route:string}){
  if(batch.length<100)break
  }
  list(all)
- }else{
+ }else if(detail){
  const current=await api<Case>("/investigations/"+encodeURIComponent(id))
  if(closed)return
  update(current)
@@ -56,42 +80,67 @@ function View({route}:{route:string}){
  }
  }
  fail("")
- }catch(e){fail(String(e)+" - Check the Hercule API connection.")}finally{wait(false)}
+ }catch(e){fail(String(e)+" - Check the Hercule API connection.")
+ if(detail&&!closed)timer=setTimeout(load,4000)
+ }finally{wait(false)}
  }
  load()
  return ()=>{closed=true;clearTimeout(timer);stream?.close()}
- },[id,route])
+ },[id,route,overview,history,scenarioPage,detail])
  const report=data?.final_report
- const refs=(ids:string[])=>data?.evidence.filter(r=>ids.includes(r.id)).map(r=><details key={r.id}><summary>{r.record_id} &middot; {r.source}</summary><pre>{JSON.stringify(JSON.parse(r.observation),null,2)}</pre></details>)
- const overview=route==="Overview"
+ const refs=(ids:string[])=>data?.evidence.filter(r=>ids.includes(r.id)).map(r=>{
+ const record=JSON.parse(r.observation)
+ return <details key={r.id}><summary><code>{r.record_id}</code> {r.source} / {record.message||record.status||record.sku}</summary>
+ <dl>{Object.entries(record).map(([field,value])=>value!==null&&<div key={field}><dt>{field.replaceAll("_"," ")}</dt><dd>{String(value)}</dd></div>)}</dl></details>})
+ const filtered=jobs.filter(j=>(route!=="Reports"||["completed","inconclusive"].includes(j.status))&&j.query.toLowerCase().includes(history?query.toLowerCase():""))
+ const counts=[FolderOpen,Clock3,CheckCircle2,CircleDashed]
  return <>
- <header><h1>{route==="New"?"New investigation":pages.includes(route)?route:tab?"Investigation report":"Investigation"}</h1>
- {route!=="New"&&<a className="button" href="#New">+ New investigation</a>}</header>
  {error&&<p role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></p>}
- {busy?<p>Loading...</p>:route==="New"?<><form onSubmit={async e=>{
- e.preventDefault();wait(true)
+ <div className="heading"><h1>{detail?tab?"Investigation report":"Investigation":route==="New"?"New investigation":route}</h1>
+ {overview?<time><CalendarDays/>{new Date().toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"})}</time>:!scenarioPage&&<a className="primary" href="#New"><Plus/>New investigation</a>}</div>
+ {(overview||scenarioPage)&&<form onSubmit={async e=>{
+ e.preventDefault()
+ send(true)
  try{const job=await api<Job>("/investigations",query);location.hash=job.investigation_id}
- catch(err){fail(String(err));wait(false)}
- }}><label htmlFor="objective">Investigation objective</label>
- <textarea id="objective" required maxLength={2000} value={query} onChange={e=>input(e.target.value)} placeholder="What happened? Include an order or transaction ID."/>
- <button disabled={!query.trim()}>Start investigation</button></form>
- <h2>Example scenarios</h2>{examples.map(s=><button className="row" key={s.id} onClick={()=>input(s.query)}>{s.query} <span>&nearr;</span></button>)}</>:route==="Evaluations"?
- <section><h2>Live model evaluations</h2>{scores.length?scores.map((r,i)=><details key={i}><summary>{r.id} &middot; {r.model}</summary><pre>{JSON.stringify(r,null,2)}</pre></details>):!error&&"No live evaluation results recorded."}</section>
- :pages.includes(route)?<>
- {overview&&<div className="metrics">{["Total investigations","Completed","Inconclusive","In progress"].map((label,i)=><section key={label}><Icon i={[1,2,1,0][i]}/>{label}<b>{jobs.filter(j=>[true,j.status==="completed",j.status==="inconclusive",["pending","verifying","investigating"].includes(j.status)][i]).length}</b></section>)}</div>}
- <section><header><h2>{overview?"Recent investigations":"Investigation history"}</h2>{overview&&<a href="#History">View all &rarr;</a>}</header>
- {!jobs.length&&!error&&<center><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="38" fill="#eff5ff"/><g stroke="#3568db" strokeWidth="2.5" fill="none"><path d="M17 24h15l5 5h20v22H17z"/><circle cx="48" cy="46" r="9" fill="white"/><path d="M55 53l8 8"/></g></svg><h2>No investigations yet</h2><p>Start an investigation to trace a problem across your business systems.</p><a href="#New">Start investigation &rarr;</a></center>}
- {jobs.slice(0,overview?6:undefined).map(j=><a className="row" key={j.investigation_id} href={"#"+j.investigation_id+(["completed","inconclusive"].includes(j.status)?"/report":"")}><span>{j.query}</span><small className={j.status}>{j.status}</small>{new Date(j.created_at).toLocaleDateString()} &rarr;</a>)}</section></>
- :data&&<><section><small className={data.status}>{data.status}</small><h2>{data.query}</h2>
- <a href={"#"+id}>Activity</a> &nbsp; {report&&<a href={"#"+id+"/report"}>Report &rarr;</a>}</section>
+ catch(err){fail(String(err));send(false)}
+ }}>
+ <svg className="wave" viewBox="0 0 640 240" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="fire"><stop stopColor="#ff5800" stopOpacity="0"/><stop offset=".42" stopColor="#ff5400"/><stop offset=".76" stopColor="#ffbc39"/><stop offset="1" stopColor="#ff6512"/></linearGradient></defs>
+ {Array.from({length:88},(_,n)=><path key={n} d={`M0 ${115+n*1.4} C210 ${145+n*2} 230 ${-65+n*2.2} 420 ${69+n*.42} S560 ${175-n*2} 680 ${20+n*1.6}`} stroke="url(#fire)" strokeWidth=".85" fill="none"/>)}</svg>
+ <h2>What would you like to investigate?</h2>
+ <p>Trace an issue across orders, payments, inventory and more.</p>
+ <div className="ask"><Search/><input aria-label="Investigation question" maxLength={2000} required value={query} onChange={e=>input(e.target.value)} placeholder="Ask a question or enter an order ID..."/>
+ <button className="primary" disabled={sending}>{sending?"Starting...":"Start investigation"}<ArrowRight/></button></div>
+ </form>}
+ {busy?<p>Loading workspace...</p>:<>
+ {overview&&<div className="metrics">{["Total investigations","In progress","Completed","Inconclusive"].map((label,i)=>{
+ const Symbol=counts[i]
+ return <a key={label} href="#Investigations"><span><Symbol/>{label}</span><b>{jobs.filter(j=>[true,["pending","verifying","investigating"].includes(j.status),j.status==="completed",j.status==="inconclusive"][i]).length}</b></a>})}</div>}
+ {(overview||scenarioPage)&&<>
+ <div className="heading sub"><h2>{overview?"Try a scenario":"Example scenarios"}</h2>{overview&&<a href="#Scenarios">View all scenarios <ArrowRight/></a>}</div>
+ <div className="cards">{examples.slice(0,overview?3:5).map((s,i)=>{
+ const [title,systems,Icon]=scenarios[i]
+ return <button className="card" key={s.id} onClick={()=>{input(s.query);document.querySelector("input")?.focus();window.scrollTo({top:0,behavior:"smooth"})}}>
+ <span><Icon/><code>{s.id}</code><ArrowUpRight/></span><h3>{title}</h3><p>{s.query}</p>
+ {scenarioPage&&<small>Suggested checks: {systems}</small>}</button>})}</div>
+ </>}
+ {(overview||history)&&<>
+ <div className="heading sub"><h2>{overview?"Recent investigations":"Case history"}</h2>{overview?<a href="#Investigations">View history <ArrowRight/></a>:<input placeholder="Search investigations" value={query} onChange={e=>input(e.target.value)}/>}</div>
+ <section>{filtered.length===0?<p>{error?"History unavailable.":query?"No matching investigations.":"No investigations yet. Choose a scenario to get started."}</p>:filtered.slice(0,overview?5:undefined).map(j=><a className="row" key={j.investigation_id} href={"#"+j.investigation_id+(["completed","inconclusive"].includes(j.status)?"/report":"")}><span>{j.query}</span><small className={j.status}>{j.status}</small><time>{date(j.created_at)}</time><ChevronRight/></a>)}</section></>}
+ {route==="Data sources"&&<section><h2>Simulated business systems</h2><p>Hercule reads linked sample records. Open Evidence in an investigation to see which records it actually retrieved.</p>{sources.map(([name,info])=><div key={name} className="row"><b>{name}</b>{info}</div>)}</section>}
+ {route==="Guide"&&<section><h2>Investigating a business issue</h2><p>Choose a <a href="#Scenarios">sample order</a> or ask a question with its ID. All business records are simulated. Live investigations require Gemini configuration on the server.</p><h3>Follow the checks</h3><p>Activity lists the tools requested and records found. Expand evidence to inspect the original fields. Hypotheses are possible explanations that can change as records arrive.</p><h3>Read the outcome</h3><p>Completed cases have a supported explanation. Inconclusive cases need more evidence. A failed run means execution stopped before the review finished. Open <a href="#Investigations">investigations</a> to revisit a case.</p></section>}
+ {route==="Evaluations"&&<section><h2>Model evaluations</h2><p>Compare Hercule with a single answer from the same model without access to business records.</p>{!scores.length&&!error&&<p>No live evaluations recorded yet. Run the evaluation harness on the server to populate this view.</p>}{scores.map((r,i)=><details key={i}><summary>{r.id} / {r.model}</summary>{[r.hercule,r.baseline].map((arm,k)=>arm&&<div key={k}><h3>{k?"Single answer":"Hercule"}</h3>{arm.outcome} / {arm.tool_calls} tool calls / {arm.seconds.toFixed(2)}s / {Math.round(arm.required_retrieval*100)}% of required records retrieved<p>{arm.claim}</p></div>)}</details>)}</section>}
+ {data&&<><section><small className={data.status}>{data.status}</small><h2>{data.query}</h2>
+ <a href={"#"+id}>Activity</a> / {report&&<a href={"#"+id+"/report"}>Report</a>}</section>
+ {data.status==="failed"&&<p role="alert">{data.events.find(e=>e.status==="failed")?.message||"Investigation failed."} Check the server model settings and try again.</p>}
  {tab&&report?<section><h2>Executive summary</h2>{report.summary}
  {report.root_cause&&<><h2>Root cause</h2>{report.root_cause.claim}{refs(report.root_cause.evidence_ids)}</>}
- <h2>Confirmed records</h2>{refs(data.evidence.map(e=>e.id))}
+ <h2>Source records</h2>{refs(data.evidence.map(e=>e.id))}
  {Object.entries({"Recommended actions":report.actions,"Open questions":report.questions,Limitations:report.limitations}).map(([k,v])=>v.length>0&&<div key={k}><h2>{k}</h2>{v.map((s,i)=><p key={i}>{s}</p>)}</div>)}</section>:<>
- <section><h2>Investigation activity</h2>{data.events.map((e,i)=><p className={e.status} key={i}>{new Date(e.timestamp).toLocaleTimeString()} &middot; {e.message}</p>)}</section>
- <section><h2>Tool executions ({data.tool_history.length})</h2>{data.tool_history.map((t,i)=><p key={i}>{t.name} {JSON.stringify(t.arguments)} {t.error}</p>)}</section>
+ <section><h2>Investigation activity</h2>{data.events.map((e,i)=><p className={e.status} key={i}><code>{new Date(e.timestamp).toLocaleTimeString()}</code> {e.message}</p>)}</section>
+ <section><h2>Tool executions ({data.tool_history.length})</h2>{data.tool_history.map((t,i)=><p key={i}>{t.name.replaceAll("_"," ")} / {Object.values(t.arguments).join(", ")} {t.error}</p>)}</section>
  <section><h2>Evidence ({data.evidence.length})</h2>{refs(data.evidence.map(e=>e.id))}</section></>}
- <section><h2>Hypotheses</h2>{data.hypotheses.map(h=><div key={h.claim}><p>{h.status} &middot; {h.claim}</p>{refs(h.evidence_ids)}</div>)}</section></>}
+ <section><h2>Hypotheses</h2>{data.hypotheses.length===0&&<p>No hypotheses recorded.</p>}{data.hypotheses.map(h=><div key={h.claim}><p>{h.status} / {h.claim}</p>{refs(h.evidence_ids)}</div>)}</section></>}
+ </>}
  </>
 }
-
