@@ -40,16 +40,17 @@ Do not output a new cause during review."""
 
 
 class Gemini:
-    def __init__(self, model: str, key: SecretStr | None):
+    def __init__(self, model: str, key: SecretStr | None, *, instructions: str = INSTRUCTIONS):
         if not re.fullmatch(r"[A-Za-z0-9._-]+", model) or not key or not key.get_secret_value():
             raise ValueError("Configure GEMINI_MODEL and GEMINI_API_KEY")
+        self.instructions = instructions
         self.model = model
         self.key = key
 
     async def decide(self, context: dict) -> Decision:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"
         body = {
-            "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
+            "systemInstruction": {"parts": [{"text": self.instructions}]},
             "contents": [{"role": "user", "parts": [{"text": json.dumps(context)}]}],
             "generationConfig": {
                 "responseMimeType": "application/json",
@@ -61,3 +62,4 @@ class Gemini:
             response.raise_for_status()
             parts = response.json()["candidates"][0]["content"]["parts"]
             return Decision.model_validate_json("".join(p["text"] for p in parts if not p.get("thought")))
+
