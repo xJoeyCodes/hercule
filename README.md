@@ -28,3 +28,7 @@ npm run dev
 ```
 
 Open [Hercule](http://localhost:3000). Run npm run lint, npm run typecheck and npm run build in frontend for verification. Use npm start after building to serve the production build locally.
+
+## Atlas Stage 4
+
+See the [investigation API and evaluation guide](docs/stage-4.md) for SQLite history, resumable event streams and paired Gemini evaluations.
