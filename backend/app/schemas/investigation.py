@@ -17,7 +17,7 @@ class Contract(BaseModel):
 
 
 class InvestigationRequest(Contract):
-    query: str
+    query: str = Field(max_length=2000)
 
 
 class InvestigationEvent(Contract):
