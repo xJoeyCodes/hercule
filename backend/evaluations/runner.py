@@ -82,7 +82,10 @@ async def main():
     scenarios = [s for s in SCENARIOS if not args.order or s["id"] == args.order]
     failed = False
     async for pair in compare(agent, single, scenarios):
-        print(json.dumps({"mode": "live", "model": settings.gemini_model, **pair}), flush=True)
+        line = json.dumps({"mode": "live", "model": settings.gemini_model, **pair})
+        with Path(__file__).with_name("live.jsonl").open("a", encoding="utf8") as log:
+            print(line, file=log)
+        print(line, flush=True)
         failed |= any(pair[arm]["outcome"] == "failed" for arm in ("atlas", "baseline"))
     if failed:
         raise SystemExit(1)

@@ -102,3 +102,13 @@ async def stream(key: UUID, request: Request,
 
     return StreamingResponse(generate(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@router.get("/evaluations")
+def evaluations():
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "evaluations/live.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf8").splitlines() if line.strip()]

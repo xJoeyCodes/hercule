@@ -17,3 +17,4 @@ next-env.d.ts
 .vercel/
 *.tsbuildinfo
 next-env.d.ts
+/backend/evaluations/live.jsonl
