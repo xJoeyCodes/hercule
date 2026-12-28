@@ -15,7 +15,7 @@ export default function Home(){
   window.addEventListener("hashchange",change)
   return ()=>window.removeEventListener("hashchange",change)
  },[])
- return <><aside><strong><svg width="31" height="31" viewBox="0 0 32 32"><path fill="#3269ef" d="M0 29L15 2h5L6 29zm10 0 12-21 10 21h-7l-4-9-5 9z"/></svg>Atlas</strong>
+ return <><aside><strong><svg width="31" height="31" viewBox="0 0 32 32"><path fill="#3269ef" d="M3 3h7v10h12V3h7v26h-7V19H10v10H3z"/></svg>Hercule</strong>
  {pages.map((p,i)=><a key={p} className={route===p?"active":""} href={"#"+p}><Icon i={i}/>{p}</a>)}</aside>
  <main><View key={route} route={route}/></main></>
 }
@@ -56,7 +56,7 @@ function View({route}:{route:string}){
  }
  }
  fail("")
- }catch(e){fail(String(e)+" - Check the Atlas API connection.")}finally{wait(false)}
+ }catch(e){fail(String(e)+" - Check the Hercule API connection.")}finally{wait(false)}
  }
  load()
  return ()=>{closed=true;clearTimeout(timer);stream?.close()}

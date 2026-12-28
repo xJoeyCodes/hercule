@@ -29,7 +29,7 @@ def create_app(bind=engine):
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
 
-    application = FastAPI(title="Atlas", lifespan=lifespan)
+    application = FastAPI(title="Hercule", lifespan=lifespan)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=[str(settings.frontend_url).rstrip("/")],

@@ -35,12 +35,12 @@ def test_mock_comparison():
     assert baseline.queries == [s["query"] for s in SCENARIOS]
     for pair in pairs:
         assert pair["baseline"]["tool_calls"] == 0
-        atlas = pair["atlas"]
-        assert atlas["seconds"] > 0 and atlas["tool_calls"] > 0
-        assert atlas["required_retrieval"] == 1
+        hercule = pair["hercule"]
+        assert hercule["seconds"] > 0 and hercule["tool_calls"] > 0
+        assert hercule["required_retrieval"] == 1
         if pair["id"] == "ORD-1005":
-            assert atlas["insufficient_handled"]
+            assert hercule["insufficient_handled"]
         else:
-            assert atlas["cause_match"] and atlas["citations_valid"]
-            assert not atlas["unsupported_root_claim"]
-    print("MOCK", [(p["id"], p["atlas"]["tool_calls"], round(p["atlas"]["seconds"], 3)) for p in pairs])
+            assert hercule["cause_match"] and hercule["citations_valid"]
+            assert not hercule["unsupported_root_claim"]
+    print("MOCK", [(p["id"], p["hercule"]["tool_calls"], round(p["hercule"]["seconds"], 3)) for p in pairs])

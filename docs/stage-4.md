@@ -1,4 +1,4 @@
-# Atlas local API and evaluation
+# Hercule local API and evaluation
 
 Run from backend in PowerShell using Python 3.13. Configure GEMINI_API_KEY and GEMINI_MODEL
 in the repository root .env. The default database is hercule.db relative to the working directory.
@@ -67,7 +67,7 @@ counts and elapsed times. The last two commands send billable requests to Gemini
 ```
 
 The live runner emits one JSON line per pair. Both arms receive the same public question and
-model. Atlas can retrieve records and revise its answer. The baseline receives one call with
+model. Hercule can retrieve records and revise its answer. The baseline receives one call with
 no tools or records. This compares access to the complete investigation system against
 query-only answering. The baseline has no opportunity to retrieve or cite evidence.
 Only the scorer sees reference labels. Each arm has its own elapsed timer in seconds.

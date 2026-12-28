@@ -54,7 +54,7 @@ async def compare(provider: Provider, baseline: Provider, scenarios):
         key, query = scenario["id"], scenario["query"]
         started = perf_counter()
         case = await investigate(query, provider)
-        atlas = evaluate(key, case, perf_counter() - started)
+        hercule = evaluate(key, case, perf_counter() - started)
         started = perf_counter()
         try:
             async with asyncio.timeout(settings.max_seconds):
@@ -67,7 +67,7 @@ async def compare(provider: Provider, baseline: Provider, scenarios):
             single = score(key, outcome, answer.cause, answer.citations, [], 0, perf_counter() - started)
         except Exception:
             single = score(key, "failed", None, [], [], 0, perf_counter() - started)
-        yield {"id": key, "atlas": atlas, "baseline": single}
+        yield {"id": key, "hercule": hercule, "baseline": single}
 
 
 async def main():
@@ -86,7 +86,7 @@ async def main():
         with Path(__file__).with_name("live.jsonl").open("a", encoding="utf8") as log:
             print(line, file=log)
         print(line, flush=True)
-        failed |= any(pair[arm]["outcome"] == "failed" for arm in ("atlas", "baseline"))
+        failed |= any(pair[arm]["outcome"] == "failed" for arm in ("hercule", "baseline"))
     if failed:
         raise SystemExit(1)
 
