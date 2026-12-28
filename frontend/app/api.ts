@@ -2,7 +2,7 @@ export type Job={investigation_id:string,query:string,status:string,created_at:s
 type RecordItem={id:string,record_id:string,source:string,observation:string}
 type Theory={claim:string,status:string,evidence_ids:string[]}
 export type Case=Job & {
- events:{kind:string,message:string,timestamp:string}[]
+ events:{status:string,kind:string,message:string,timestamp:string}[]
  evidence:RecordItem[]
  hypotheses:Theory[]
  tool_history:{name:string,arguments:object,error?:string}[]

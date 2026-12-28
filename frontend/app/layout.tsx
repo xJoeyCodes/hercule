@@ -1,8 +1,5 @@
-import "./globals.css";
-import type { ReactNode } from "react";
-
-export const metadata = { title: "Hercule" };
-
-export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+import "./globals.css"
+export const metadata={title:"Atlas | Investigations"}
+export default function Layout({children}:{children:React.ReactNode}){
+ return <html lang="en"><body>{children}</body></html>
 }

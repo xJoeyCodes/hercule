@@ -1,1 +1,35 @@
 @import "tailwindcss";
+body{background:#f6f8fc;color:#142441;font:15px/1.55 Arial,sans-serif}
+aside{position:fixed;inset:0 auto 0 0;width:225px;background:white;border-right:1px solid #e2e7ef;padding:25px 16px}
+strong,aside a,header,.row{display:flex;align-items:center;gap:12px}
+strong{font-size:26px;letter-spacing:-1px;margin:0 12px 45px}
+aside a{padding:12px 15px;margin:5px 0;border-radius:8px;color:#52617a;font-weight:500}
+.active,aside a:hover,.row:hover{background:#edf3ff;color:#2459cc}
+main{margin-left:225px;padding:52px 5%;max-width:1490px;overflow-wrap:anywhere}
+header,.row{justify-content:space-between}
+h1,b{font-size:32px;font-weight:650;letter-spacing:-1px}
+h2,label{font-size:18px;font-weight:600;margin:14px 0}
+a{color:#275eca;font-weight:500}
+button,.button{background:#255edb;color:white;cursor:pointer;padding:11px 18px;border-radius:8px;font-weight:600}
+button:hover,.button:hover{filter:brightness(.94)}
+button:disabled{opacity:.5}
+section,form,.row{background:white;padding:22px 26px;border:1px solid #dee5ef;border-radius:13px;box-shadow:0 2px 4px #132a5005;margin-top:26px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:10px 0 32px}
+.metrics section{color:#55647d;font-size:14px;padding:21px}
+.metrics svg{float:right;color:#3064dc}
+.metrics section:nth-child(2) svg,.completed{color:#118259}
+.metrics section:nth-child(3) svg,.inconclusive{color:#af6606}
+b{display:block;margin-top:14px;color:#142441}
+section header{margin:-10px 0 10px}
+center{padding:52px 0 65px;border-top:1px solid #edf0f5}
+center svg{margin:auto}
+p{color:#596980;margin:10px 0}
+center p{margin:-6px 0 20px}
+.row{width:100%;text-align:left}
+section .row,details{margin:0;border:0;border-top:1px solid #edf0f5;padding:16px 0;border-radius:0;box-shadow:none}
+summary{cursor:pointer;color:#275eca}
+pre,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f9fc;padding:16px;width:100%;margin:15px 0}
+textarea{border:1px solid #ccd5e5;border-radius:8px;height:150px}
+.failed,[role=alert]{color:#b03030}
+@media(max-width:1050px){.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){aside{position:static;width:100%;display:flex;flex-wrap:wrap;padding:12px}strong{width:100%;margin:0 8px}aside a{font-size:13px;padding:8px;gap:4px}main{margin:0;padding:24px 4%}header,.row{flex-wrap:wrap}.metrics{gap:8px}.metrics section{padding:12px}.metrics svg{display:none}section{padding:16px}h1{font-size:25px}}
