@@ -1,4 +1,4 @@
-# Hercule
+﻿# Hercule
 
 Hercule investigates order, payment, stock and delivery incidents across six simulated business systems. Give it an order ID and a question. It returns a report with links to the records behind its conclusion, or explains what remains unknown.
 
@@ -6,9 +6,9 @@ Hercule investigates order, payment, stock and delivery incidents across six sim
 
 [Architecture](docs/architecture.md) ? [API and evaluation guide](docs/stage-4.md) ? [Investigation graph](backend/app/agent/engine.py) ? [Tests](backend/tests)
 
-![Hercule overview with one saved investigation](docs/overview.png)
+![Hercule overview](docs/overview.png)
 
-[Open the full ORD-1001 report screenshot with expanded evidence](docs/report.png). Both captures came from the production frontend and a temporary SQLite database using the mock provider.
+[Open the full ORD-1001 report screenshot with expanded evidence](docs/report.png). The overview shows the local workspace. The report uses an isolated mock run. [Explore a saved sample](docs/sample.png) through Scenarios or Evaluations to inspect the tool calls without model credentials.
 
 ## Why investigate across systems?
 

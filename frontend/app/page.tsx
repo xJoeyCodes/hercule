@@ -1,6 +1,7 @@
 "use client"
 import {useEffect,useState} from "react"
 import {api,base,Case,Job} from "./api"
+import {Samples} from "./samples"
 import {Navigation,links,sources} from "./navigation"
 import {ArrowRight,ArrowUpRight,Search,CalendarDays,Package,CreditCard,Boxes,Undo2,Truck,ChevronRight,Plus,FolderOpen,CheckCircle2,CircleDashed,Clock3,Menu,X} from "lucide-react"
 
@@ -129,6 +130,7 @@ function View({route}:{route:string}){
  <section>{filtered.length===0?<p>{error?"History unavailable.":query?"No matching investigations.":"No investigations yet. Choose a scenario to get started."}</p>:filtered.slice(0,overview?5:undefined).map(j=><a className="row" key={j.investigation_id} href={"#"+j.investigation_id+(["completed","inconclusive"].includes(j.status)?"/report":"")}><span>{j.query}</span><small className={j.status}>{j.status}</small><time>{date(j.created_at)}</time><ChevronRight/></a>)}</section></>}
  {route==="Data sources"&&<section><h2>Simulated business systems</h2><p>Hercule reads linked sample records. Open Evidence in an investigation to see which records it actually retrieved.</p>{sources.map(([name,info])=><div key={name} className="row"><b>{name}</b>{info}</div>)}</section>}
  {route==="Guide"&&<section><h2>Investigating a business issue</h2><p>Choose a <a href="#Scenarios">sample order</a> or ask a question with its ID. All business records are simulated. Live investigations require Gemini configuration on the server.</p><h3>Follow the checks</h3><p>Activity lists the tools requested and records found. Expand evidence to inspect the original fields. Hypotheses are possible explanations that can change as records arrive.</p><h3>Read the outcome</h3><p>Completed cases have a supported explanation. Inconclusive cases need more evidence. A failed run means execution stopped before the review finished. Open <a href="#Investigations">investigations</a> to revisit a case.</p></section>}
+ {(route==="Evaluations"||scenarioPage)&&<Samples/>}
  {route==="Evaluations"&&<section><h2>Model evaluations</h2><p>Compare Hercule with a single answer from the same model without access to business records.</p>{!scores.length&&!error&&<p>No live evaluations recorded yet. Run the evaluation harness on the server to populate this view.</p>}{scores.map((r,i)=><details key={i}><summary>{r.id} / {r.model}</summary>{[r.hercule,r.baseline].map((arm,k)=>arm&&<div key={k}><h3>{k?"Single answer":"Hercule"}</h3>{arm.outcome} / {arm.tool_calls} tool calls / {arm.seconds.toFixed(2)}s / {Math.round(arm.required_retrieval*100)}% of required records retrieved<p>{arm.claim}</p></div>)}</details>)}</section>}
  {data&&<><section><small className={data.status}>{data.status}</small><h2>{data.query}</h2>
  <a href={"#"+id}>Activity</a> / {report&&<a href={"#"+id+"/report"}>Report</a>}</section>

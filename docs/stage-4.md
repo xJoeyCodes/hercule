@@ -104,3 +104,11 @@ Keep Gemini settings only in the backend root configuration described above.
 Use the report link to inspect citations. History restores completed and
 inconclusive reports. Without Gemini configuration, the case records a failure.
 Avoid simultaneous Next builds against the same checkout.
+
+### Refresh the sample investigations
+
+The Scenarios and Evaluations views include saved offline runs. They use the test
+provider and the normal engine. Refresh them from backend with
+`.venv/Scripts/python -m evaluations.export_demo` and rebuild the frontend.
+Only use the simulated fixtures for this export. Inspect frontend/app/samples.json
+before committing because it contains the retrieved source observations.

@@ -1,0 +1,635 @@
+[
+  {
+    "id": "ORD-1001",
+    "query": "Why has delivery stalled for ORD-1001?",
+    "status": "completed",
+    "summary": "Likely cause: Pickup booking rejected HTTP 401 token expired",
+    "questions": [],
+    "checks": [
+      {
+        "name": "get_order",
+        "arguments": {
+          "order_id": "ORD-1001"
+        },
+        "records": [
+          "ORD-1001"
+        ]
+      },
+      {
+        "name": "get_payment",
+        "arguments": {
+          "payment_id": "PAY-2001"
+        },
+        "records": [
+          "PAY-2001"
+        ]
+      },
+      {
+        "name": "get_shipment",
+        "arguments": {
+          "shipment_id": "SHP-3001"
+        },
+        "records": [
+          "SHP-3001"
+        ]
+      },
+      {
+        "name": "search_system_logs",
+        "arguments": {
+          "order_id": "ORD-1001"
+        },
+        "records": [
+          "LOG-1000",
+          "LOG-1001",
+          "LOG-1002",
+          "LOG-1003"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "amount_cents": 45900,
+        "currency": "ZAR",
+        "evidence_id": "5d3fa4a1-9878-5fd5-90f1-8e95acd498f8",
+        "id": "ORD-1001",
+        "payment_id": "PAY-2001",
+        "quantity": 1,
+        "shipment_id": "SHP-3001",
+        "sku": "LAMP",
+        "source": "orders",
+        "status": "packed",
+        "timestamp": "2026-12-01T10:20:00Z"
+      },
+      {
+        "amount_cents": 45900,
+        "currency": "ZAR",
+        "evidence_id": "75b4043d-48ee-5f3c-a0ab-d00f31029d2b",
+        "id": "PAY-2001",
+        "order_id": "ORD-1001",
+        "refund_id": null,
+        "source": "payments",
+        "status": "captured",
+        "timestamp": "2026-12-01T10:01:00Z"
+      },
+      {
+        "carrier": "SwiftParcel",
+        "evidence_id": "d08c3352-746e-59c2-ae5e-fe05dcbbfc8b",
+        "id": "SHP-3001",
+        "order_id": "ORD-1001",
+        "source": "shipping",
+        "status": "label_created",
+        "timestamp": "2026-12-01T10:10:00Z"
+      },
+      {
+        "evidence_id": "d9fcd9aa-104e-5e00-802d-9eba692d9be5",
+        "id": "LOG-1000",
+        "message": "Parcel sealed",
+        "order_id": "ORD-1001",
+        "payment_id": "PAY-2001",
+        "refund_id": null,
+        "service": "warehouse",
+        "shipment_id": "SHP-3001",
+        "sku": "LAMP",
+        "source": "logs",
+        "timestamp": "2026-12-01T10:12:00Z"
+      },
+      {
+        "evidence_id": "78df7449-e379-5768-9847-c1c2de25ed35",
+        "id": "LOG-1001",
+        "message": "Pickup booking rejected HTTP 401 token expired",
+        "order_id": "ORD-1001",
+        "payment_id": "PAY-2001",
+        "refund_id": null,
+        "service": "dispatch",
+        "shipment_id": "SHP-3001",
+        "sku": "LAMP",
+        "source": "logs",
+        "timestamp": "2026-12-01T10:13:00Z"
+      },
+      {
+        "evidence_id": "851dafd0-1888-5a5f-9d45-61afc814ac3a",
+        "id": "LOG-1002",
+        "message": "Retry queue paused",
+        "order_id": "ORD-1001",
+        "payment_id": "PAY-2001",
+        "refund_id": null,
+        "service": "dispatch",
+        "shipment_id": "SHP-3001",
+        "sku": "LAMP",
+        "source": "logs",
+        "timestamp": "2026-12-01T10:14:00Z"
+      },
+      {
+        "evidence_id": "fa7d93ae-5b34-52e0-8d92-c138062cf421",
+        "id": "LOG-1003",
+        "message": "Promotional email delivery failed",
+        "order_id": "ORD-1001",
+        "payment_id": "PAY-2001",
+        "refund_id": null,
+        "service": "notifications",
+        "shipment_id": "SHP-3001",
+        "sku": "LAMP",
+        "source": "logs",
+        "timestamp": "2026-12-01T10:15:00Z"
+      }
+    ]
+  },
+  {
+    "id": "ORD-1002",
+    "query": "Why does checkout still request payment for ORD-1002?",
+    "status": "completed",
+    "summary": "Likely cause: Payment callback rejected: invalid signature ORD-1002 awaits payment despite capture in PAY-2002.",
+    "questions": [],
+    "checks": [
+      {
+        "name": "get_order",
+        "arguments": {
+          "order_id": "ORD-1002"
+        },
+        "records": [
+          "ORD-1002"
+        ]
+      },
+      {
+        "name": "get_payment",
+        "arguments": {
+          "payment_id": "PAY-2002"
+        },
+        "records": [
+          "PAY-2002"
+        ]
+      },
+      {
+        "name": "search_system_logs",
+        "arguments": {
+          "order_id": "ORD-1002"
+        },
+        "records": [
+          "LOG-2000",
+          "LOG-2001",
+          "LOG-2002"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "amount_cents": 9900,
+        "currency": "ZAR",
+        "evidence_id": "6518cfc3-75d0-56d0-9b58-263226e3109d",
+        "id": "ORD-1002",
+        "payment_id": "PAY-2002",
+        "quantity": 1,
+        "shipment_id": null,
+        "sku": "MUG",
+        "source": "orders",
+        "status": "awaiting_payment",
+        "timestamp": "2026-12-02T10:20:00Z"
+      },
+      {
+        "amount_cents": 9900,
+        "currency": "ZAR",
+        "evidence_id": "3ea7c667-aea1-5bdf-801e-8d12e881661a",
+        "id": "PAY-2002",
+        "order_id": "ORD-1002",
+        "refund_id": null,
+        "source": "payments",
+        "status": "captured",
+        "timestamp": "2026-12-02T10:01:00Z"
+      },
+      {
+        "evidence_id": "cf872889-c378-5da2-bbbf-3ccb2e6286d5",
+        "id": "LOG-2000",
+        "message": "Capture settled",
+        "order_id": "ORD-1002",
+        "payment_id": "PAY-2002",
+        "refund_id": null,
+        "service": "gateway",
+        "shipment_id": null,
+        "sku": "MUG",
+        "source": "logs",
+        "timestamp": "2026-12-02T10:02:00Z"
+      },
+      {
+        "evidence_id": "2ec72aa0-0157-5b59-83cf-b1cbdc563793",
+        "id": "LOG-2001",
+        "message": "Payment callback rejected: invalid signature",
+        "order_id": "ORD-1002",
+        "payment_id": "PAY-2002",
+        "refund_id": null,
+        "service": "checkout",
+        "shipment_id": null,
+        "sku": "MUG",
+        "source": "logs",
+        "timestamp": "2026-12-02T10:03:00Z"
+      },
+      {
+        "evidence_id": "a42a9a69-f1c0-5405-a863-2f291421113d",
+        "id": "LOG-2002",
+        "message": "Promotional email delivery failed",
+        "order_id": "ORD-1002",
+        "payment_id": "PAY-2002",
+        "refund_id": null,
+        "service": "notifications",
+        "shipment_id": null,
+        "sku": "MUG",
+        "source": "logs",
+        "timestamp": "2026-12-02T10:04:00Z"
+      }
+    ]
+  },
+  {
+    "id": "ORD-1003",
+    "query": "Why is stock unavailable for ORD-1003?",
+    "status": "completed",
+    "summary": "Likely cause: Stock update dropped after retries DESK storefront availability exceeds warehouse stock.",
+    "questions": [],
+    "checks": [
+      {
+        "name": "get_order",
+        "arguments": {
+          "order_id": "ORD-1003"
+        },
+        "records": [
+          "ORD-1003"
+        ]
+      },
+      {
+        "name": "get_payment",
+        "arguments": {
+          "payment_id": "PAY-2003"
+        },
+        "records": [
+          "PAY-2003"
+        ]
+      },
+      {
+        "name": "get_inventory",
+        "arguments": {
+          "sku": "DESK"
+        },
+        "records": [
+          "DESK"
+        ]
+      },
+      {
+        "name": "search_system_logs",
+        "arguments": {
+          "order_id": "ORD-1003"
+        },
+        "records": [
+          "LOG-3000",
+          "LOG-3001",
+          "LOG-3002",
+          "LOG-3003"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "amount_cents": 249900,
+        "currency": "ZAR",
+        "evidence_id": "ee607687-150a-50ea-8c10-0be1a8aa4646",
+        "id": "ORD-1003",
+        "payment_id": "PAY-2003",
+        "quantity": 1,
+        "shipment_id": null,
+        "sku": "DESK",
+        "source": "orders",
+        "status": "backordered",
+        "timestamp": "2026-12-03T10:20:00Z"
+      },
+      {
+        "amount_cents": 249900,
+        "currency": "ZAR",
+        "evidence_id": "35c865a0-cd65-5386-9d51-168b49c96614",
+        "id": "PAY-2003",
+        "order_id": "ORD-1003",
+        "refund_id": null,
+        "source": "payments",
+        "status": "captured",
+        "timestamp": "2026-12-03T10:01:00Z"
+      },
+      {
+        "evidence_id": "c080966d-516f-5283-b7c9-42fe93cb776a",
+        "id": "DESK",
+        "on_hand": 0,
+        "source": "inventory",
+        "storefront_available": 3,
+        "timestamp": "2026-12-03T10:15:00Z",
+        "warehouse": "JHB"
+      },
+      {
+        "evidence_id": "23bab2b7-ba5a-5f29-973f-c6a13c2ad453",
+        "id": "LOG-3000",
+        "message": "Cycle count corrected from 3 to 0",
+        "order_id": "ORD-1003",
+        "payment_id": "PAY-2003",
+        "refund_id": null,
+        "service": "warehouse",
+        "shipment_id": null,
+        "sku": "DESK",
+        "source": "logs",
+        "timestamp": "2026-12-03T10:02:00Z"
+      },
+      {
+        "evidence_id": "81895ea8-8fd8-5402-9ced-5cee521038f3",
+        "id": "LOG-3001",
+        "message": "Stock update dropped after retries",
+        "order_id": "ORD-1003",
+        "payment_id": "PAY-2003",
+        "refund_id": null,
+        "service": "sync",
+        "shipment_id": null,
+        "sku": "DESK",
+        "source": "logs",
+        "timestamp": "2026-12-03T10:03:00Z"
+      },
+      {
+        "evidence_id": "87632f6f-bc2f-5bda-a156-4e2b17e77f34",
+        "id": "LOG-3002",
+        "message": "Availability cache hit: 3",
+        "order_id": "ORD-1003",
+        "payment_id": "PAY-2003",
+        "refund_id": null,
+        "service": "storefront",
+        "shipment_id": null,
+        "sku": "DESK",
+        "source": "logs",
+        "timestamp": "2026-12-03T10:04:00Z"
+      },
+      {
+        "evidence_id": "921d2914-dbe6-5f08-91ea-33d6eac3d878",
+        "id": "LOG-3003",
+        "message": "Promotional email delivery failed",
+        "order_id": "ORD-1003",
+        "payment_id": "PAY-2003",
+        "refund_id": null,
+        "service": "notifications",
+        "shipment_id": null,
+        "sku": "DESK",
+        "source": "logs",
+        "timestamp": "2026-12-03T10:05:00Z"
+      }
+    ]
+  },
+  {
+    "id": "ORD-1004",
+    "query": "Why is the refund outstanding for ORD-1004?",
+    "status": "completed",
+    "summary": "Likely cause: Refund rejected: missing currency",
+    "questions": [],
+    "checks": [
+      {
+        "name": "get_order",
+        "arguments": {
+          "order_id": "ORD-1004"
+        },
+        "records": [
+          "ORD-1004"
+        ]
+      },
+      {
+        "name": "get_payment",
+        "arguments": {
+          "payment_id": "PAY-2004"
+        },
+        "records": [
+          "PAY-2004"
+        ]
+      },
+      {
+        "name": "get_refund",
+        "arguments": {
+          "refund_id": "REF-4004"
+        },
+        "records": [
+          "REF-4004"
+        ]
+      },
+      {
+        "name": "search_system_logs",
+        "arguments": {
+          "order_id": "ORD-1004"
+        },
+        "records": [
+          "LOG-4000",
+          "LOG-4001",
+          "LOG-4002",
+          "LOG-4003"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "amount_cents": 69900,
+        "currency": "ZAR",
+        "evidence_id": "17dc2ef9-2657-51f2-b34e-f596b33dc11f",
+        "id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "quantity": 1,
+        "shipment_id": null,
+        "sku": "BAG",
+        "source": "orders",
+        "status": "cancelled",
+        "timestamp": "2026-12-04T10:20:00Z"
+      },
+      {
+        "amount_cents": 69900,
+        "currency": "ZAR",
+        "evidence_id": "39864b90-cc6a-5f06-969f-a36fecc5857b",
+        "id": "PAY-2004",
+        "order_id": "ORD-1004",
+        "refund_id": "REF-4004",
+        "source": "payments",
+        "status": "captured",
+        "timestamp": "2026-12-04T10:01:00Z"
+      },
+      {
+        "amount_cents": 69900,
+        "currency": "ZAR",
+        "evidence_id": "a513d16e-7ea4-5c33-9f55-3da0b2fdaf56",
+        "id": "REF-4004",
+        "order_id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "source": "payments",
+        "status": "failed",
+        "timestamp": "2026-12-04T10:05:00Z"
+      },
+      {
+        "evidence_id": "91663a2a-b043-5e39-9f9a-9c7fb4593166",
+        "id": "LOG-4000",
+        "message": "Refund submitted",
+        "order_id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "refund_id": "REF-4004",
+        "service": "billing",
+        "shipment_id": null,
+        "sku": "BAG",
+        "source": "logs",
+        "timestamp": "2026-12-04T10:03:00Z"
+      },
+      {
+        "evidence_id": "8af6faf9-c0b0-5632-9a8d-f36276ec8929",
+        "id": "LOG-4001",
+        "message": "Refund rejected: missing currency",
+        "order_id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "refund_id": "REF-4004",
+        "service": "gateway",
+        "shipment_id": null,
+        "sku": "BAG",
+        "source": "logs",
+        "timestamp": "2026-12-04T10:04:00Z"
+      },
+      {
+        "evidence_id": "ab15c54c-69ca-515e-871c-e30800eb8f88",
+        "id": "LOG-4002",
+        "message": "Retry disabled for validation errors",
+        "order_id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "refund_id": "REF-4004",
+        "service": "billing",
+        "shipment_id": null,
+        "sku": "BAG",
+        "source": "logs",
+        "timestamp": "2026-12-04T10:05:00Z"
+      },
+      {
+        "evidence_id": "b580569b-a3d1-5052-8cbe-4ad0fe37acad",
+        "id": "LOG-4003",
+        "message": "Promotional email delivery failed",
+        "order_id": "ORD-1004",
+        "payment_id": "PAY-2004",
+        "refund_id": "REF-4004",
+        "service": "notifications",
+        "shipment_id": null,
+        "sku": "BAG",
+        "source": "logs",
+        "timestamp": "2026-12-04T10:06:00Z"
+      }
+    ]
+  },
+  {
+    "id": "ORD-1005",
+    "query": "What happened after carrier handover for ORD-1005?",
+    "status": "inconclusive",
+    "summary": "No verified cause established.",
+    "questions": [
+      "Where is the next carrier scan?"
+    ],
+    "checks": [
+      {
+        "name": "get_order",
+        "arguments": {
+          "order_id": "ORD-1005"
+        },
+        "records": [
+          "ORD-1005"
+        ]
+      },
+      {
+        "name": "get_payment",
+        "arguments": {
+          "payment_id": "PAY-2005"
+        },
+        "records": [
+          "PAY-2005"
+        ]
+      },
+      {
+        "name": "get_shipment",
+        "arguments": {
+          "shipment_id": "SHP-3005"
+        },
+        "records": [
+          "SHP-3005"
+        ]
+      },
+      {
+        "name": "search_system_logs",
+        "arguments": {
+          "order_id": "ORD-1005"
+        },
+        "records": [
+          "LOG-5000",
+          "LOG-5001",
+          "LOG-5002"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "amount_cents": 119900,
+        "currency": "ZAR",
+        "evidence_id": "24481d4b-74b6-5764-a446-f7e9849dad39",
+        "id": "ORD-1005",
+        "payment_id": "PAY-2005",
+        "quantity": 1,
+        "shipment_id": "SHP-3005",
+        "sku": "CHAIR",
+        "source": "orders",
+        "status": "shipped",
+        "timestamp": "2026-12-05T10:20:00Z"
+      },
+      {
+        "amount_cents": 119900,
+        "currency": "ZAR",
+        "evidence_id": "ef40ddad-4b9c-5c20-ad75-c090a1b0fcbb",
+        "id": "PAY-2005",
+        "order_id": "ORD-1005",
+        "refund_id": null,
+        "source": "payments",
+        "status": "captured",
+        "timestamp": "2026-12-05T10:01:00Z"
+      },
+      {
+        "carrier": "SwiftParcel",
+        "evidence_id": "818dbd6d-8391-5778-92ad-9399eca5ad1d",
+        "id": "SHP-3005",
+        "order_id": "ORD-1005",
+        "source": "shipping",
+        "status": "in_transit",
+        "timestamp": "2026-12-05T10:10:00Z"
+      },
+      {
+        "evidence_id": "bdaf3cba-dc31-54b5-b87f-a4558be517ba",
+        "id": "LOG-5000",
+        "message": "Carrier accepted parcel",
+        "order_id": "ORD-1005",
+        "payment_id": "PAY-2005",
+        "refund_id": null,
+        "service": "dispatch",
+        "shipment_id": "SHP-3005",
+        "sku": "CHAIR",
+        "source": "logs",
+        "timestamp": "2026-12-05T10:12:00Z"
+      },
+      {
+        "evidence_id": "bfa5f042-b9f9-597a-9dbf-9e01a106b5f1",
+        "id": "LOG-5001",
+        "message": "Latest scan unavailable",
+        "order_id": "ORD-1005",
+        "payment_id": "PAY-2005",
+        "refund_id": null,
+        "service": "tracking",
+        "shipment_id": "SHP-3005",
+        "sku": "CHAIR",
+        "source": "logs",
+        "timestamp": "2026-12-05T10:13:00Z"
+      },
+      {
+        "evidence_id": "894c82bb-476d-59c1-aca6-481f38562645",
+        "id": "LOG-5002",
+        "message": "Promotional email delivery failed",
+        "order_id": "ORD-1005",
+        "payment_id": "PAY-2005",
+        "refund_id": null,
+        "service": "notifications",
+        "shipment_id": "SHP-3005",
+        "sku": "CHAIR",
+        "source": "logs",
+        "timestamp": "2026-12-05T10:14:00Z"
+      }
+    ]
+  }
+]
