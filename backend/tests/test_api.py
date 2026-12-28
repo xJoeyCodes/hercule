@@ -1,14 +1,20 @@
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.main import app
+from app.main import create_app
+from sqlalchemy import create_engine
 
 
-def test_health():
+def test_health(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'health.db'}")
+    app = create_app(engine)
     with TestClient(app) as client:
         response = client.get("/health")
         assert response.status_code == 200
         assert response.json() == {"service": "Hercule", "status": "ok"}
+
+
+    engine.dispose()
 
 
 def test_settings(tmp_path, monkeypatch):

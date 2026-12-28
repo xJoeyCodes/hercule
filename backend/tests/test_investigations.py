@@ -1,4 +1,6 @@
+import asyncio
 import json
+import threading
 from uuid import uuid4
 
 import httpx
@@ -8,6 +10,7 @@ from sqlalchemy import create_engine
 
 from app.api import investigations
 from app.main import create_app
+from app.core.config import settings
 from tests.test_engine import MockInvestigator
 
 
@@ -80,3 +83,43 @@ def test_provider_errors(local, monkeypatch, code, expected):
         response = client.get(f"/api/investigations/{key}/events")
         assert expected in response.text and "sensitive" not in response.text
         assert client.get(f"/api/investigations/{key}").json()["status"] == "failed"
+
+
+def test_interleaved_checkpoints(local, monkeypatch):
+    both_started = threading.Event()
+    release = threading.Event()
+    waiting = set()
+    original = MockInvestigator.decide
+
+    async def pause_after_order(self, context):
+        if len(context["records"]) == 1:
+            waiting.add(context["records"][0]["id"])
+            if len(waiting) == 2:
+                both_started.set()
+            await asyncio.to_thread(release.wait, 10)
+        return await original(self, context)
+
+    monkeypatch.setattr(MockInvestigator, "decide", pause_after_order)
+    with TestClient(create_app(local)) as client:
+        try:
+            ids = {}
+            for order in ("ORD-1001", "ORD-1002"):
+                result = client.post("/api/investigations", json={"query": order})
+                ids[order] = result.json()["investigation_id"]
+            assert both_started.wait(8)
+            for order, key in ids.items():
+                snapshot = client.get(f"/api/investigations/{key}").json()
+                assert snapshot["status"] == "investigating"
+                assert [e["record_id"] for e in snapshot["evidence"]] == [order]
+        finally:
+            release.set()
+        for order, key in ids.items():
+            stream = client.get(f"/api/investigations/{key}/events?after=1")
+            assert "report_completed" in stream.text
+            assert client.get(f"/api/investigations/{key}").json()["status"] == "completed"
+        cors = client.options(f"/api/investigations/{key}/events", headers={
+            "Origin": str(settings.frontend_url).rstrip("/"),
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Last-Event-ID",
+        })
+        assert cors.status_code == 200

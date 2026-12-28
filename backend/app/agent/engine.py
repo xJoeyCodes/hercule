@@ -92,7 +92,7 @@ async def investigate(query: str, provider: Provider | None = None,
         entry = InvestigationEvent(kind=kind, message=message, status=case.status,
                                    investigation_id=case.investigation_id)
         case.events.append(entry)
-        if checkpoint and kind not in ("report_completed", "investigation_error", "investigation_inconclusive"):
+        if checkpoint and case.status in ("investigating", "verifying"):
             case.remaining_seconds = max(0, deadline - loop.time())
             checkpoint(case)
         if emit:

@@ -56,7 +56,7 @@ async def start(body: InvestigationRequest, request: Request):
 
 @router.get("/investigations")
 def history(request: Request, limit: Annotated[int, Query(ge=1, le=100)] = 25,
-            offset: Annotated[int, Query(ge=0)] = 0):
+            offset: Annotated[int, Query(ge=0, le=2147483647)] = 0):
     return request.app.state.history.recent(limit, offset)
 
 
