@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     backend_port: int = 8000
     frontend_url: AnyHttpUrl = AnyHttpUrl("http://localhost:3000")
     max_tool_calls: PositiveInt = 12
+    max_model_calls: PositiveInt = 16
     max_seconds: PositiveInt = 120
 
 
