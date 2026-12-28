@@ -1,29 +1,27 @@
-# Hercule architecture
+# Hercule architecture decisions
 
-An order can be paid while fulfillment stalls. Hercule aims to trace such failures across disconnected records and explain which evidence supports each possible cause. The MVP targets a single investigation across simulated systems, with live progress and actionable findings.
+The [system diagram](../README.md#architecture) shows the boundaries. Each POST creates an investigation ID and a separate asynchronous task. Its graph owns the query, identifiers, hypotheses, tool history, evidence, remaining budget and report. Only the registry reads business records.
 
-Stage 1 provides a placeholder Next.js page, FastAPI GET /health, validated contracts and SQLAlchemy session setup. The diagram shows the intended investigation flow for later stages.
+## Why LangGraph?
 
-```mermaid
-flowchart TD
-    UI[Next.js] -->|POST query| API[FastAPI]
-    API --> Graph[LangGraph state]
-    Graph --> Provider[Provider interface]
-    Provider --> Gemini
-    Graph --> Registry[Validated tool registry]
-    Registry --> Systems[Orders, payments, stock, shipping, support, logs]
-    Systems -->|Observations| Graph
-    Graph --> DB[(SQLite)]
-    Graph -->|Events| API
-    API -->|SSE and report retrieval| UI
-```
+An investigation can take different paths after the same lookup. A payment record might expose a refund ID or contradict a pending order. LangGraph makes those branches explicit and testable. The [engine](../backend/app/agent/engine.py) defines six nodes. Initialization seeds the case. The investigator proposes a lookup or conclusion. Execution and collection return observations to the investigator. Verification can send the draft back. Reporting closes the case.
 
-## Planned execution
+The provider receives a serialized context, tool schemas and previous observations. Gemini returns structured decisions validated by Pydantic. The registry validates each tool name and its individual argument schema. Record text is untrusted input. The registry exposes a fixed set of reads and accepts no shell command, SQL statement or arbitrary URL.
 
-A service will create pending InvestigationState from the request and configured limits. Investigating nodes will establish an objective, propose competing explanations and select the next tool based on evidence gaps. Verification will seek contradictions and return to investigation when questions remain and budget permits. Sufficient evidence leads to completion. Insufficient evidence at the deadline or call limit leads to an inconclusive result. Unrecoverable errors lead to failure.
+## Evidence and verification
 
-A backend provider interface will accept state and tool schemas and return validated decisions. Gemini will be the first adapter. The server will resolve allowed tool names and validate arguments against each input schema before execution. Fixture readers can later give way to business APIs behind the same contracts.
+A frozen evidence object preserves the source system, record ID, observation, record timestamp when available, collection time, tool and call ID. A stable evidence UUID lets repeated retrievals refer to one record. Two calls returning the same observation remain distinct in history.
 
-Store each tool call with its arguments, output or error. Link observations to calls by ID, source and timestamp. Link hypotheses and report findings to evidence IDs and verify references before publication. Persist state and events by investigation ID for replay and evaluation. Future integrations include warehouse services, ticketing platforms and event streams.
+For example, a captured charge on another order cannot substantiate a payment discrepancy. The engine checks that citations exist, that the requested order is cited and that the related records link to it. A proposed cause needs operational logs and corroborating business records. The engine also checks conflicts such as stock mismatches. The provider reviews the draft with the full evidence set and can request revisions. This review shares the original model's failure modes.
 
-The browser will submit queries, subscribe to server-sent progress events and fetch reports by ID. Only the backend reads root environment settings. SQLite initialization currently creates an empty database with no investigation tables.
+When verification fails, the investigator receives the gaps and can try another lookup. Without sufficient support, the report leaves the cause open. Repeated identical requests consume the tool budget and are rejected. Investigation and review share a model-call counter. An overall deadline and graph recursion cap bound execution. Timeouts and provider exceptions produce a failed case so that service errors remain distinguishable from insufficient evidence.
+
+## Why persist state?
+
+A browser refresh can interrupt a stream while the worker continues. [SQLite history](../backend/app/db/history.py) stores a complete snapshot per case at progress checkpoints. The API replays the saved event list using one-based positions. The final snapshot publishes the report and terminal events together. This design avoids a separate message broker and rewrites the snapshot as it grows.
+
+Recovery is limited to reading the saved state. On startup the single worker marks unfinished jobs failed. Multiple workers would need coordinated job ownership and durable scheduling before they could safely share recovery duties.
+
+## Replacing fixtures
+
+Implement one read-only adapter per external system behind the [registry](../backend/app/tools/registry.py). Map external IDs, timestamps and versioned observations into the current evidence format. Use narrowly scoped service credentials, restrict access by case and redact sensitive fields before model submission. Distinguish a successful empty lookup from an unavailable service. Test both conditions and cross-system ID joins against recorded, sanitized responses before enabling a connector.
