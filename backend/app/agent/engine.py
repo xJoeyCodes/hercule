@@ -3,7 +3,8 @@ import json
 import re
 from collections.abc import Callable
 from typing import TypedDict
-from uuid import UUID
+from uuid import UUID, uuid4
+import httpx
 
 from langgraph.graph import END, START, StateGraph
 
@@ -73,12 +74,14 @@ def check_support(case: InvestigationState, draft: Decision) -> list[str]:
 
 async def investigate(query: str, provider: Provider | None = None,
                       budget: ExecutionBudget | None = None,
-                      emit: Callable[[InvestigationEvent], None] | None = None) -> InvestigationState:
+                      emit: Callable[[InvestigationEvent], None] | None = None,
+                      investigation_id: UUID | None = None,
+                      checkpoint: Callable[[InvestigationState], None] | None = None) -> InvestigationState:
     limits = budget or ExecutionBudget(
         max_tool_calls=settings.max_tool_calls, max_model_calls=settings.max_model_calls,
         max_seconds=settings.max_seconds,
     )
-    case = InvestigationState(query=query, budget=limits, remaining_tools=limits.max_tool_calls,
+    case = InvestigationState(investigation_id=investigation_id or uuid4(), query=query, budget=limits, remaining_tools=limits.max_tool_calls,
                               remaining_models=limits.max_model_calls, remaining_seconds=limits.max_seconds)
     loop = asyncio.get_running_loop()
     deadline = loop.time() + limits.max_seconds
@@ -89,6 +92,9 @@ async def investigate(query: str, provider: Provider | None = None,
         entry = InvestigationEvent(kind=kind, message=message, status=case.status,
                                    investigation_id=case.investigation_id)
         case.events.append(entry)
+        if checkpoint and kind not in ("report_completed", "investigation_error", "investigation_inconclusive"):
+            case.remaining_seconds = max(0, deadline - loop.time())
+            checkpoint(case)
         if emit:
             emit(entry)
 
@@ -273,8 +279,13 @@ async def investigate(query: str, provider: Provider | None = None,
             await graph.compile().ainvoke(initial, {"recursion_limit": 5 * limits.max_model_calls + 5})
     except Exception as exc:
         case.status = "failed"
-        reason = "Investigation timed out." if isinstance(exc, TimeoutError) else "Investigation execution failed."
+        reason = "Investigation execution failed. Check provider configuration and response."
+        if isinstance(exc, (TimeoutError, httpx.TimeoutException)):
+            reason = "Investigation timed out."
+        elif isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
+            reason = "Provider rate limit reached. Retry later."
         event("investigation_error", reason)
         report({**initial, "issues": [reason]})
     case.remaining_seconds = max(0, deadline - loop.time())
     return case
+
