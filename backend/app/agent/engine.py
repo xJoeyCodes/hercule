@@ -44,7 +44,8 @@ def check_support(case: InvestigationState, draft: Decision) -> list[str]:
     if not orders:
         return ["Retrieve and cite the relevant order."]
     order = orders[0]
-    if "ORD-" in case.query.upper() and order["id"] not in case.query.upper():
+    requested = set(re.findall(r"\bORD-[0-9]{4}\b", case.query.upper()))
+    if requested and order["id"] not in requested:
         return ["Cite the requested order."]
     links = {order["id"], order["payment_id"], order["sku"], order["shipment_id"]}
     for row in cited:
@@ -58,6 +59,13 @@ def check_support(case: InvestigationState, draft: Decision) -> list[str]:
         return ["Seek operational events explaining the failure."]
     if not any(r["source"] in ("payments", "inventory", "shipping") for r in cited):
         return ["Corroborate events with transaction, inventory or shipping records."]
+    if any(h.claim == draft.cause and h.status == "contradicted" for h in case.hypotheses):
+        return ["Reconcile the proposed cause with its contradictory evidence."]
+    for row in cited:
+        if row["source"] == "payments" and row.get("payment_id") and row["payment_id"] != order["payment_id"]:
+            return ["Check the refund's original payment."]
+        if row["source"] == "logs" and row["payment_id"] != order["payment_id"]:
+            return ["Verify event and payment correlation."]
     if not draft.cause:
         return ["Identify a supported cause or mark the investigation inconclusive."]
     return []
@@ -75,6 +83,7 @@ async def investigate(query: str, provider: Provider | None = None,
     loop = asyncio.get_running_loop()
     deadline = loop.time() + limits.max_seconds
     seen = set()
+    model = provider
 
     def event(kind, message):
         entry = InvestigationEvent(kind=kind, message=message, status=case.status,
@@ -91,11 +100,14 @@ async def investigate(query: str, provider: Provider | None = None,
         return {"case": case}
 
     async def ask(mode, state):
+        nonlocal model
         case.remaining_models -= 1
+        case.remaining_seconds = max(0, deadline - loop.time())
         context = {
             "mode": mode, "query": case.query, "identifiers": sorted(case.identifiers),
             "tools": [t.model_dump() for t in list_tools()],
             "records": [json.loads(e.observation) for e in case.evidence],
+            "question_gaps": [t.name for t in case.tool_history if not t.error and not t.output["records"]],
             "history": [t.model_dump(mode="json", exclude={"output"}) for t in case.tool_history],
             "hypotheses": [h.model_dump(mode="json") for h in case.hypotheses],
             "questions": case.unresolved_questions, "checks": state["issues"],
@@ -104,7 +116,14 @@ async def investigate(query: str, provider: Provider | None = None,
         }
         if mode == "review":
             context["draft"] = state["decision"].model_dump(mode="json")
-        return Decision.model_validate(await model.decide(context))
+        if model is None:
+            model = Gemini(settings.gemini_model, settings.gemini_api_key)
+        result = Decision.model_validate(await model.decide(context))
+        if settings.gemini_api_key:
+            secret = settings.gemini_api_key.get_secret_value()
+            if secret and secret in result.model_dump_json():
+                raise ValueError("Sensitive output blocked")
+        return result
 
     def update_hypotheses(items):
         known = {e.id for e in case.evidence}
@@ -127,7 +146,9 @@ async def investigate(query: str, provider: Provider | None = None,
         update_hypotheses(decision.hypotheses)
         case.unresolved_questions = decision.questions
         if decision.action == "lookup":
-            event("tool_selected", f"Requested {decision.tool}.")
+            registered = {t.name for t in list_tools()}
+            name = decision.tool if decision.tool in registered else "unknown tool"
+            event("tool_selected", f"Requested {name}.")
         return {"decision": decision, "issues": [], "case": case}
 
     def execute(state):
@@ -135,7 +156,7 @@ async def investigate(query: str, provider: Provider | None = None,
         name = decision.tool or "invalid"
         args = decision.arguments or {}
         case.remaining_tools -= 1
-        signature = (name, tuple(sorted(args.items())))
+        signature = (name, tuple(sorted((key, value.strip()) for key, value in args.items())))
         if signature in seen:
             result = ToolResult(name=name, arguments=args, error="Duplicate lookup blocked")
         else:
@@ -168,6 +189,8 @@ async def investigate(query: str, provider: Provider | None = None,
         case.status = "verifying"
         event("verification_started", "Checking record links, competing explanations and citations.")
         draft = state["decision"]
+        if draft.action == "inconclusive":
+            return {"issues": ["No records found. Try a linked identifier or clarify the query."], "case": case}
         issues = check_support(case, draft)
         if not issues:
             review = await ask("review", state)
@@ -178,6 +201,8 @@ async def investigate(query: str, provider: Provider | None = None,
                 issues = review.questions or ["Seek stronger corroboration."]
             else:
                 raise ValueError("Unexpected review action")
+        if issues:
+            event("verification_revision", "Additional evidence or corrected references required.")
         case.unresolved_questions.extend(issues)
         return {"issues": issues, "case": case}
 
@@ -194,6 +219,9 @@ async def investigate(query: str, provider: Provider | None = None,
         limitations = list(state["issues"])
         if not complete and not limitations:
             limitations.append("Insufficient verified evidence.")
+        for result in case.tool_history:
+            if not result.error and not result.output["records"]:
+                limitations.append(f"{result.name} returned no matching records.")
         if not case.remaining_models or not case.remaining_tools:
             limitations.append("Execution budget reached.")
         summary = f"Likely cause: {cause.claim}" if cause else "No verified cause established."
@@ -213,6 +241,8 @@ async def investigate(query: str, provider: Provider | None = None,
         case.remaining_seconds = max(0, deadline - loop.time())
         if not case.remaining_models or not case.remaining_seconds:
             return "report"
+        if state["issues"] and not case.remaining_tools:
+            return "report"
         return "investigator"
 
     def route(state):
@@ -221,7 +251,9 @@ async def investigate(query: str, provider: Provider | None = None,
             return "execute"
         if action == "finish" and case.remaining_models:
             return "verify"
-        if action == "inconclusive" and case.remaining_tools and case.remaining_models and not case.evidence:
+        if action == "inconclusive" and case.remaining_tools and case.remaining_models and (
+            not case.tool_history or case.tool_history[-1].error
+        ):
             return "verify"
         return "report"
 
@@ -237,7 +269,6 @@ async def investigate(query: str, provider: Provider | None = None,
     graph.add_edge("report", END)
     initial = {"case": case, "decision": None, "issues": []}
     try:
-        model = provider if provider is not None else Gemini(settings.gemini_model, settings.gemini_api_key)
         async with asyncio.timeout_at(deadline):
             await graph.compile().ainvoke(initial, {"recursion_limit": 5 * limits.max_model_calls + 5})
     except Exception as exc:

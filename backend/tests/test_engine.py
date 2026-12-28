@@ -90,11 +90,13 @@ def test_invalid_duplicate_and_unknown_citation():
         decision("lookup", "get_order", {"order_id": "bad"}),
         request, request,
         decision("finish", citations=["00000000-0000-0000-0000-000000000000"], cause="Unverified"),
+        decision("lookup", "get_payment", {"payment_id": "PAY-2001"}),
         decision("inconclusive"),
     )
     case = asyncio.run(investigate("ORD-1001", model))
     assert case.status == "inconclusive"
-    assert len(case.evidence) == 1
+    assert len(case.evidence) == 2
+    assert any(e.kind == "verification_revision" for e in case.events)
     assert case.tool_history[0].error and case.tool_history[2].error
     assert case.final_report.root_cause is None
 
@@ -116,3 +118,72 @@ def test_model_failure():
     assert case.status == "failed"
     assert "private error" not in case.model_dump_json()
     assert case.events[-2].kind == "investigation_error"
+
+
+def test_reviewer_requests_more_evidence():
+    class Reviewer(MockInvestigator):
+        reviews = 0
+
+        async def decide(self, context):
+            if context["mode"] == "review":
+                self.reviews += 1
+                if self.reviews == 1:
+                    return decision("revise", questions=["Check the customer complaint."])
+            if context["checks"]:
+                return decision("lookup", "get_support_tickets", {"order_id": context["records"][0]["id"]})
+            return await super().decide(context)
+
+    provider = Reviewer()
+    case = asyncio.run(investigate("ORD-1002", provider))
+    assert case.status == "completed" and provider.reviews == 2
+    assert case.tool_history[-1].name == "get_support_tickets"
+    assert "despite capture" in case.final_report.summary
+
+
+def test_timeout():
+    class Slow:
+        async def decide(self, context):
+            await asyncio.sleep(10)
+
+    budget = ExecutionBudget(max_seconds=1, max_tool_calls=2)
+    case = asyncio.run(investigate("ORD-1002", Slow(), budget))
+    assert case.status == "failed" and case.remaining_seconds == 0
+    assert "timed out" in case.final_report.limitations[0]
+
+
+def test_gemini_transport(monkeypatch):
+    import httpx
+    from pydantic import SecretStr
+    from app.providers.gemini import Gemini
+
+    async def post(self, url, *, json, headers):
+        assert headers["x-goog-api-key"] == "test-key"
+        assert "test-key" not in str(json) and "test-key" not in url
+        assert json["generationConfig"]["responseJsonSchema"]["properties"]["action"]
+        parts = [{"thought": True, "text": "private"}, {"text": decision("inconclusive").model_dump_json()}]
+        return httpx.Response(200, request=httpx.Request("POST", url),
+                              json={"candidates": [{"content": {"parts": parts}}]})
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    result = asyncio.run(Gemini("test-model", SecretStr("test-key")).decide({"mode": "investigate"}))
+    assert result.action == "inconclusive"
+
+
+def test_unrelated_transaction_is_not_corroboration():
+    from app.tools.registry import execute_tool
+
+    requests = [
+        ("get_order", {"order_id": "ORD-1001"}),
+        ("get_payment", {"payment_id": "PAY-2002"}),
+        ("search_system_logs", {"order_id": "ORD-1001"}),
+    ]
+    ids = [execute_tool(name, args).output["records"][0]["evidence_id"] for name, args in requests]
+    provider = Sequence(
+        *(decision("lookup", name, args) for name, args in requests),
+        decision("finish", cause="Charge declined", citations=ids),
+        decision("inconclusive"),
+    )
+    case = asyncio.run(investigate("ORD-1001", provider))
+    assert case.status == "inconclusive"
+    assert any(e.kind == "verification_revision" for e in case.events)
+    assert case.final_report.root_cause is None
